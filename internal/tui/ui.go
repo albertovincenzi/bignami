@@ -265,7 +265,7 @@ func (m *model) foot(cw int) string {
 	case m.prompting:
 		h = hints("enter", "run", "esc", "cancel")
 	case m.cur() == nil:
-		h = hints("←→", "choose", "enter", "open", "1-6", "jump", "q", "quit")
+		h = hints("←→", "choose", "enter", "open", fmt.Sprintf("1-%d", len(domains)), "jump", "q", "quit")
 	case m.focusOut:
 		h = hints("↑↓ pgup pgdn", "scroll", "g/G", "top/bottom", "x", "stop", "tab", "back")
 	case m.cur().FilterState() == list.Filtering:
@@ -274,6 +274,9 @@ func (m *model) foot(cw int) string {
 		h = hints("↑↓", "move", "enter", "run", "tab", "output", "x", "stop", "esc", "back", "q", "quit")
 	default:
 		keys := []string{"↑↓", "move", "enter", "run", "/", "filter", "tab", "output"}
+		if strings.Contains(m.cur().Title, devicesTitle) {
+			keys = append(keys, "s", "sort")
+		}
 		if m.sel == 0 {
 			keys = append(keys, "r", "region", "m", "mfa")
 		}

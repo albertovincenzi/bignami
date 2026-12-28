@@ -20,6 +20,7 @@ type item struct {
 	icon        string
 	color       lipgloss.TerminalColor
 	act         func(m *model) tea.Cmd
+	sortKeys    []string // only on the device list: one key per entry of deviceSorts
 }
 
 func (i item) FilterValue() string { return i.title + " " + i.desc }
@@ -91,6 +92,9 @@ func (m *model) push(title string, items []list.Item) {
 	l := list.New(items, delegate{}, m.listW(), m.listH())
 	l.Title = title
 	styleList(&l)
+	if len(items) > 0 && items[0].(item).sortKeys != nil { // item is the only list.Item of the TUI
+		l.Filter = containsFilter
+	}
 	m.stack = append(m.stack, &l)
 }
 
@@ -201,6 +205,12 @@ func (m *model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if m.paneVisible() {
 			m.focusOut = true
 			return m, nil
+		}
+	case "s":
+		if state != list.Filtering {
+			if cmd, ok := sortDevices(l); ok {
+				return m, cmd
+			}
 		}
 	case "x":
 		if state != list.Filtering && m.running() {

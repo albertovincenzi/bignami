@@ -31,6 +31,7 @@ var domains = []domain{
 	{name: "Helm", icon: "⎈", color: cHelm, blurb: "releases", products: []product{helmReleasesProduct, helmChartsProduct}},
 	{name: "Google Cloud", icon: "☁", color: cGCP, blurb: "GKE, secrets, logs", products: []product{gcAccountProduct, gcGKEProduct, gcSecretsProduct, gcLogsProduct}},
 	{name: "Docker", icon: "▣", color: cDocker, blurb: "containers, images", products: []product{dockerContainersProduct, dockerImagesProduct, dockerComposeProduct}},
+	{name: "Network", icon: "⇄", color: cNet, blurb: "devices on the LAN", products: []product{netLocalProduct}},
 }
 
 // productItems lists the products of a domain; choosing one opens its commands.

@@ -20,6 +20,8 @@ var cGCP = lipgloss.AdaptiveColor{Light: "#1A73E8", Dark: "#669DF6"}
 
 var cDocker = lipgloss.AdaptiveColor{Light: "#0B7BC4", Dark: "#2496ED"}
 
+var cNet = lipgloss.AdaptiveColor{Light: "#0F766E", Dark: "#2DD4BF"}
+
 // toolEnv is the environment of the commands that are not AWS: no prompts, no pagers.
 func (m *model) toolEnv() []string {
 	return append(os.Environ(), "GH_PAGER=cat", "GH_PROMPT_DISABLED=1", "CLOUDSDK_CORE_DISABLE_PROMPTS=1", "DOCKER_CLI_HINTS=false", "NO_COLOR=1")

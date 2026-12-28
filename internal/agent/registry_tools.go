@@ -177,6 +177,11 @@ func init() {
 		{name: "docker.df", desc: "disk used by images, containers, volumes and cache", build: ok(scripts.DockerCmd("system", "df"))},
 		{name: "docker.restart", desc: "WRITES: restarts a container", write: true, confirm: argOf("name"), args: []argSpec{req("name", "container")},
 			build: func(m map[string]string) (string, error) { return scripts.DockerCmd("restart", m["name"]), nil }},
+
+		// Network
+		{name: "net.devices", desc: "devices on the local network: IP, MAC, hostname and the vendor of the network card",
+			args:  []argSpec{opt("sort", "ip, name or vendor (default ip)"), opt("filter", "keep the devices whose IP, MAC, name or vendor contain this text")},
+			build: func(m map[string]string) (string, error) { return scripts.NetDevicesScript(m["sort"], m["filter"]) }},
 	}...)
 }
 

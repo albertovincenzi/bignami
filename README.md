@@ -38,7 +38,7 @@ You know what you want: "who is blocking this email address?", "why is this queu
 
 ## What it does
 
-Six domains. Each one has products, and each product has its commands.
+Seven domains. Each one has products, and each product has its commands.
 
 | Domain | Product | Commands |
 |---|---|---|
@@ -55,6 +55,7 @@ Six domains. Each one has products, and each product has its commands.
 | **Helm** | Releases, Charts | Releases, status, history, values, manifest, rollback; repos and search |
 | **Google Cloud** | Account, GKE, Secrets, Logs | Who am I, switch project, clusters, credentials, secrets, log queries |
 | **Docker** | Containers, Images and disk, Compose | Logs, shell, stats, restart, stop; disk usage, clean up; services of a Compose file |
+| **Network** | LAN | Devices: IP, MAC, hostname (DNS or mDNS) and the vendor of the network card (IEEE list, cached for 90 days). `s` sorts by IP, name or vendor, `/` filters, `enter` shows the device and pings it. Also as a text table to copy |
 
 <p align="center">
   <img alt="SES reputation: bounce and complaint rates" src="assets/screenshot-ses.svg" width="760">
@@ -107,7 +108,7 @@ bignami
 
 | Key | Action |
 |---|---|
-| `←` `→` `↑` `↓` or `1`-`6` | Choose a domain |
+| `←` `→` `↑` `↓` or `1`-`7` | Choose a domain |
 | `enter` | Open a domain or product, or run a command |
 | `r` | Change the AWS region (AWS screens) |
 | `m` | MFA login (AWS screens). bignami suggests it when a command is denied for lack of MFA |
