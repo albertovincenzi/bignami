@@ -149,83 +149,58 @@ func (m *model) banner() string {
 	return mark[0] + "\n" + mark[1] + "  " + name + "\n" + mark[2] + "  " + tag
 }
 
+// head is the banner with the AWS and Kubernetes context on its right, one line each.
+// A one-line banner gets a one-line context; a narrow window puts the context below the banner.
 func (m *model) head(cw int) string {
 	banner := m.banner()
-	if m.h > 0 && m.h < 26 { // short window: the name only, the list needs the room
-		return banner
+	aws, k8s := m.awsLine(), m.k8sLine()
+	ctx := aws + "\n" + k8s
+	if lipgloss.Height(banner) == 1 {
+		ctx = aws + tint(cBorder).Render("   │   ") + k8s
 	}
-
-	each, gap := cw, 0
-	if cw >= 76 {
-		each, gap = (cw-1)/2, 1
+	if gap := cw - lipgloss.Width(banner) - lipgloss.Width(ctx); gap >= 4 {
+		return lipgloss.JoinHorizontal(lipgloss.Bottom, banner, strings.Repeat(" ", gap), ctx)
 	}
-	cards := []string{m.awsCard(each)}
-	if gap > 0 {
-		cards = append(cards, " ")
-	}
-	if gap == 0 {
-		cards = append(cards, m.k8sCard(cw))
-	} else {
-		cards = append(cards, m.k8sCard(cw-each-gap))
-	}
-	var row string
-	if gap > 0 {
-		row = lipgloss.JoinHorizontal(lipgloss.Top, cards...)
-	} else {
-		row = lipgloss.JoinVertical(lipgloss.Left, cards[0], cards[1])
-	}
-	return banner + "\n\n" + row
-}
-
-func card(width int, border lipgloss.TerminalColor, lines ...string) string {
-	inner := max(width-4, 10)
+	lines := strings.Split(ctx, "\n")
 	for i, ln := range lines {
-		lines[i] = ansi.Truncate(ln, inner, "…")
+		lines[i] = ansi.Truncate(ln, cw, "…")
 	}
-	return lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(border).
-		Padding(0, 1).Width(width - 2).Render(strings.Join(lines, "\n"))
+	return banner + "\n" + strings.Join(lines, "\n")
 }
 
-func (m *model) awsCard(width int) string {
-	label := tint(cAWS).Bold(true).Render(iconAWS + " AWS")
-	name := tint(cText).Bold(true).Render(m.awsProfile) + "  " + tint(cMuted).Render(m.regionLabel())
-	session := tint(cMuted).Render("no MFA session · press m")
-	border := lipgloss.TerminalColor(cBorder)
-	if left, ok := awsprofile.Remaining(m.awsProfile); ok {
-		switch {
-		case left <= 0:
-			session = tint(cErr).Bold(true).Render("session expired · run MFA login")
-			border = cErr
-		default:
-			c := lipgloss.TerminalColor(cOk)
-			if left < 30*time.Minute {
-				c = cErr
-			} else if left < 2*time.Hour {
-				c = cWarn
-			}
-			session = gauge(float64(left)/float64(sessionWindow), 12, c) + " " + tint(c).Bold(true).Render(fmtLeft(left))
-		}
+// awsLine: the profile, the region and the MFA session with the time left.
+func (m *model) awsLine() string {
+	s := tint(cAWS).Bold(true).Render(iconAWS) + " " + tint(cText).Bold(true).Render(m.awsProfile) + "  " + tint(cMuted).Render(m.regionLabel()) + "  "
+	left, ok := awsprofile.Remaining(m.awsProfile)
+	switch {
+	case !ok:
+		return s + tint(cMuted).Render("no MFA session · press m")
+	case left <= 0:
+		return s + tint(cErr).Bold(true).Render("MFA session expired · press m")
 	}
-	return card(width, border, label, name, session)
+	c := lipgloss.TerminalColor(cOk)
+	if left < 30*time.Minute {
+		c = cErr
+	} else if left < 2*time.Hour {
+		c = cWarn
+	}
+	return s + gauge(float64(left)/float64(sessionWindow), 6, c) + " " + tint(c).Bold(true).Render(fmtLeft(left))
 }
 
-func (m *model) k8sCard(width int) string {
-	label := tint(cK8s).Bold(true).Render(iconK8s + " KUBERNETES")
-	border := lipgloss.TerminalColor(cBorder)
-	if isProd(m.kubeCtx) {
-		label += "  " + pill(cErr, "PROD")
-		border = cErr
-	}
-	ctx := m.kubeCtx
+// k8sLine: the context, the namespace and a red PROD badge on a production context.
+func (m *model) k8sLine() string {
+	ctx, ns := shortCtx(m.kubeCtx), m.kubeNS
 	if ctx == "" {
 		ctx = "no context"
 	}
-	ns := m.kubeNS
 	if ns == "" {
 		ns = "default"
 	}
-	return card(width, border, label, tint(cText).Bold(true).Render(shortCtx(ctx)),
-		tint(cMuted).Render("namespace ")+tint(cText).Render(ns))
+	s := tint(cK8s).Bold(true).Render(iconK8s) + " " + tint(cText).Bold(true).Render(ctx) + "  " + tint(cMuted).Render("ns ") + tint(cText).Render(ns)
+	if isProd(m.kubeCtx) {
+		s += "  " + pill(cErr, "PROD")
+	}
+	return s
 }
 
 func (m *model) promptView(w, h int) string {
