@@ -20,7 +20,7 @@ type item struct {
 	icon        string
 	color       lipgloss.TerminalColor
 	act         func(m *model) tea.Cmd
-	sortKeys    []string // only on the device list: one key per entry of deviceSorts
+	cols        []string // only on the device table: one value per entry of deviceCols
 }
 
 func (i item) FilterValue() string { return i.title + " " + i.desc }
@@ -57,6 +57,7 @@ type model struct {
 	kubeNS     string
 	recents    *recents
 	remember   bool // the current prompt stores its answer
+	devSort    int  // the sorted column of the device table
 }
 
 func newModel() *model {
@@ -92,10 +93,12 @@ func (m *model) push(title string, items []list.Item) {
 	l := list.New(items, delegate{}, m.listW(), m.listH())
 	l.Title = title
 	styleList(&l)
-	if len(items) > 0 && items[0].(item).sortKeys != nil { // item is the only list.Item of the TUI
-		l.Filter = containsFilter
+	if isDevices(&l) {
+		setupDevices(&l)
 	}
 	m.stack = append(m.stack, &l)
+	m.showPane = false // a new screen: the list, not the output of a past command
+	m.layout()
 }
 
 // load runs fn in the background and pushes the resulting screen.
@@ -207,10 +210,8 @@ func (m *model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 	case "s":
-		if state != list.Filtering {
-			if cmd, ok := sortDevices(l); ok {
-				return m, cmd
-			}
+		if state != list.Filtering && isDevices(l) {
+			return m, m.sortDevices()
 		}
 	case "x":
 		if state != list.Filtering && m.running() {
@@ -220,6 +221,7 @@ func (m *model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "esc":
 		if state == list.Unfiltered {
 			m.stack = m.stack[:len(m.stack)-1]
+			m.layout() // the device table and the other screens split the width differently
 			return m, nil
 		}
 	case "enter":

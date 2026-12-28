@@ -55,7 +55,7 @@ Seven domains. Each one has products, and each product has its commands.
 | **Helm** | Releases, Charts | Releases, status, history, values, manifest, rollback; repos and search |
 | **Google Cloud** | Account, GKE, Secrets, Logs | Who am I, switch project, clusters, credentials, secrets, log queries |
 | **Docker** | Containers, Images and disk, Compose | Logs, shell, stats, restart, stop; disk usage, clean up; services of a Compose file |
-| **Network** | LAN | Devices: IP, MAC, hostname (DNS or mDNS) and the vendor of the network card (IEEE list, cached for 90 days). `s` sorts by IP, name or vendor, `/` filters, `enter` shows the device and pings it. Also as a text table to copy |
+| **Network** | LAN | Devices: IP, MAC, hostname (DNS or mDNS) and the vendor of the network card (IEEE list, cached for 90 days). A full-width table: `s` sorts by IP, name or vendor, `/` filters, `enter` shows the device and pings it |
 
 <p align="center">
   <img alt="SES reputation: bounce and complaint rates" src="assets/screenshot-ses.svg" width="760">

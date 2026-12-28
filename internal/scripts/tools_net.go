@@ -2,6 +2,7 @@ package scripts
 
 import (
 	"fmt"
+	"net/netip"
 
 	"github.com/albertovincenzi/bignami/internal/shell"
 )
@@ -27,10 +28,15 @@ func netDevices(out, by, filter string) string {
 }
 
 // NetDeviceScript shows one device and pings it. The name comes from the network, so every value is quoted.
-func NetDeviceScript(ip, mac, name, vendor string) string {
-	return "printf 'IP      %s\\nMAC     %s\\nName    %s\\nVendor  %s\\n\\n' " +
+// The first line names the run in the TUI pane, so the IP must be a real address.
+func NetDeviceScript(ip, mac, name, vendor string) (string, error) {
+	if a, err := netip.ParseAddr(ip); err != nil || !a.Is4() { // an IPv6 zone may hold a newline
+		return "", fmt.Errorf("not an IPv4 address: %q", ip)
+	}
+	return "# ping -c 3 " + ip + "\n" +
+		"printf 'IP      %s\\nMAC     %s\\nName    %s\\nVendor  %s\\n\\n' " +
 		shell.Quote(ip) + " " + shell.Quote(mac) + " " + shell.Quote(name) + " " + shell.Quote(vendor) +
-		` && if [ "$(uname)" = Darwin ]; then t=-t; else t=-w; fi && ping -c 3 $t 5 ` + shell.Quote(ip) + " 2>&1" // many devices drop ping: stop after 5s
+		` && if [ "$(uname)" = Darwin ]; then t=-t; else t=-w; fi && ping -c 3 $t 5 ` + shell.Quote(ip) + " 2>&1", nil // many devices drop ping: stop after 5s
 }
 
 // netDevicesScript pings every address of the /24, then reads the neighbor (ARP) table.

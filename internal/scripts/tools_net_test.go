@@ -137,10 +137,17 @@ func TestNetDevicesSortFilterAndRows(t *testing.T) {
 
 func TestNetScriptsNeverRunInput(t *testing.T) {
 	marker := filepath.Join(t.TempDir(), "pwned")
-	for _, v := range []string{`it's`, "x; touch " + marker, "$(touch " + marker + ")", "`touch " + marker + "`", "x\ntouch " + marker} {
+	for _, v := range []string{`it's`, "fe80::1%x\ntouch " + marker, "x; touch " + marker, "$(touch " + marker + ")", "`touch " + marker + "`", "x\ntouch " + marker} {
 		runNet(t, "macOS", netScript(t, "ip", v))
-		if out := runNet(t, "macOS", NetDeviceScript("10.0.0.1", "00:11:22:33:44:55", v, v)); !strings.Contains(out, "Name    "+v) {
+		ping, err := NetDeviceScript("10.0.0.1", "00:11:22:33:44:55", v, v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if out := runNet(t, "macOS", ping); !strings.Contains(out, "Name    "+v) {
 			t.Errorf("the device details must print the name as it is: %q\n%s", v, out)
+		}
+		if _, err := NetDeviceScript(v, "", "", ""); err == nil {
+			t.Errorf("the IP %q must be refused: it goes into the title line", v)
 		}
 		if _, err := os.Stat(marker); err == nil {
 			t.Fatalf("a script ran the input %q", v)

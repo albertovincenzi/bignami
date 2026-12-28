@@ -272,11 +272,14 @@ func (m *model) foot(cw int) string {
 		h = hints("enter", "apply", "esc", "clear")
 	case m.running():
 		h = hints("↑↓", "move", "enter", "run", "tab", "output", "x", "stop", "esc", "back", "q", "quit")
+	case isDevices(m.cur()):
+		esc := "back"
+		if m.cur().FilterState() == list.FilterApplied {
+			esc = "clear filter"
+		}
+		h = hints("↑↓", "move", "s", "sort", "/", "filter", "enter", "details and ping", "esc", esc, "q", "quit")
 	default:
 		keys := []string{"↑↓", "move", "enter", "run", "/", "filter", "tab", "output"}
-		if strings.Contains(m.cur().Title, devicesTitle) {
-			keys = append(keys, "s", "sort")
-		}
 		if m.sel == 0 {
 			keys = append(keys, "r", "region", "m", "mfa")
 		}

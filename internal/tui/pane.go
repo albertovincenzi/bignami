@@ -54,6 +54,10 @@ func (m *model) cw() int { return max(m.w-4, 10) }
 
 func (m *model) wide() bool { return m.w >= wideMin }
 
+// split: the list and the output pane side by side. The device table takes the whole width,
+// and the pane replaces it while a command runs, as on a narrow screen.
+func (m *model) split() bool { return m.wide() && !isDevices(m.cur()) }
+
 func (m *model) listW() int {
 	if m.wide() {
 		return leftWidth
@@ -62,7 +66,7 @@ func (m *model) listW() int {
 }
 
 func (m *model) paneW() int {
-	if m.wide() {
+	if m.split() {
 		return m.cw() - leftWidth - 1
 	}
 	return m.cw()
@@ -70,7 +74,7 @@ func (m *model) paneW() int {
 
 // paneVisible: on wide screens the pane is always there; on narrow ones it replaces the list while a run is shown.
 func (m *model) paneVisible() bool {
-	return m.cur() != nil && (m.wide() || (m.showPane && m.run != nil))
+	return m.cur() != nil && (m.split() || (m.showPane && m.run != nil))
 }
 
 func (m *model) running() bool { return m.run != nil && !m.run.done }
@@ -78,6 +82,10 @@ func (m *model) running() bool { return m.run != nil && !m.run.done }
 // layout sizes the lists and the output viewport for the current window.
 func (m *model) layout() {
 	for _, l := range m.stack {
+		if isDevices(l) {
+			l.SetSize(m.cw(), m.listH()-devicesHead)
+			continue
+		}
 		l.SetSize(m.listW(), m.listH())
 	}
 	m.vp.Width = max(m.paneW()-4, 10)
@@ -166,13 +174,21 @@ func (m *model) capture(env []string, script string) tea.Cmd {
 		send(doneMsg{id, <-errc})
 	}()
 
-	m.run = &run{id: id, title: strings.Join(strings.Fields(script), " "), started: time.Now(), ch: ch, cancel: cancel}
+	m.run = &run{id: id, title: runTitle(script), started: time.Now(), ch: ch, cancel: cancel}
 	m.vp.SetContent("")
 	m.vp.GotoBottom()
 	m.showPane = true
-	m.focusOut = !m.wide()
+	m.focusOut = !m.split()
 	m.layout()
 	return wait(ch)
+}
+
+// runTitle is the first line of a script that starts with "# ", else the whole script on one line.
+func runTitle(script string) string {
+	if rest, ok := strings.CutPrefix(script, "# "); ok {
+		return strings.SplitN(rest, "\n", 2)[0]
+	}
+	return strings.Join(strings.Fields(script), " ")
 }
 
 // stop ends the running command, including its child processes.
@@ -223,7 +239,7 @@ func (m *model) outKey(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch k.String() {
 	case "esc", "tab":
 		m.focusOut = false
-		if !m.wide() {
+		if !m.split() {
 			m.showPane = false
 		}
 		return m, nil
@@ -276,9 +292,12 @@ func secs(d time.Duration) string { return fmt.Sprintf("%.1fs", d.Seconds()) }
 
 // domainBody lays out the command list and the output pane.
 func (m *model) domainBody() string {
+	if isDevices(m.cur()) && !m.paneVisible() {
+		return m.devicesView()
+	}
 	list := lipgloss.NewStyle().Width(m.listW()).Height(m.listH()).Render(m.cur().View())
 	switch {
-	case m.wide():
+	case m.split():
 		return lipgloss.JoinHorizontal(lipgloss.Top, list, " ", m.paneView())
 	case m.paneVisible():
 		return m.paneView()

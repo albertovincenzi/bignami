@@ -21,8 +21,12 @@ func TestViewsFitTerminal(t *testing.T) {
 			"aws":    func() { m.sel = 0; m.openDomain() },
 			"k8s":    func() { m.stack = nil; m.sel = 1; m.openDomain() },
 			"prompt": func() { m.prompt("PROD context - type 'prod'", false, nil) },
+			"devices": func() {
+				m.prompting, m.stack = false, nil
+				m.push("Devices", deviceItems(sampleDevices))
+			},
 		}
-		for _, name := range []string{"picker", "aws", "k8s", "prompt"} {
+		for _, name := range []string{"picker", "aws", "k8s", "prompt", "devices"} {
 			screens[name]()
 			v := m.View()
 			for i, ln := range strings.Split(v, "\n") {
